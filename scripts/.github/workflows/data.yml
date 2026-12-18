@@ -1,0 +1,52 @@
+name: Base de randonnées
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool
+          pip install osmium shapely numpy
+      - name: Télécharger la carte de France (OpenStreetMap)
+        run: |
+          wget -q -O france.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
+          ls -lh france.osm.pbf
+      - name: Garder seulement ce dont Balises a besoin
+        run: |
+          osmium tags-filter france.osm.pbf r/route=hiking,foot,walking,bicycle,mtb,horse w/waterway=river w/natural=coastline n/place=village,hamlet,town n/natural=peak -o routes.osm.pbf
+          osmium tags-filter france.osm.pbf a/landuse=forest a/natural=wood a/natural=water a/boundary=national_park,protected_area a/leisure=nature_reserve -o surfaces.osm.pbf
+          rm france.osm.pbf
+      - name: Construire la base
+        run: |
+          mkdir -p site/data
+          python scripts/build_data.py routes.osm.pbf surfaces.osm.pbf site/data
+          touch site/.nojekyll
+          echo "Base de Balises" > site/index.html
+          du -sh site/data
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
