@@ -123,6 +123,20 @@ input[type=range]{width:100%;height:36px;accent-color:var(--deep);margin:0}
 .me{width:20px;height:20px;border-radius:50%;background:#2f6fe0;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,224,.22),0 2px 6px rgba(0,0,0,.3)}
 .pin{padding:4px 10px;border-radius:99px;background:#fff;font:800 13px Manrope,sans-serif;color:#1d2a16;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}
 .pin.velo{background:#ffe7a3}.pin.vtt{background:#ffd0a1}.pin.cheval{background:#f7cdb3}
+#account{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:calc(100% - env(safe-area-inset-top) - 80px);overflow-y:auto;border-radius:30px;padding:14px 16px 16px;z-index:9;display:none}
+#account.on{display:block}
+@media(min-width:700px){#account{left:12px;right:auto;width:420px}}
+.field{display:grid;gap:4px;margin-bottom:10px}
+.field label{font-weight:700;font-size:14px}
+.field input{height:48px;border-radius:14px;border:1px solid rgba(0,0,0,.12);background:#fff;padding:0 14px;font-size:16px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:rgba(0,0,0,.06);border-radius:99px;padding:4px;margin-bottom:12px}
+.seg2 button{min-height:40px;border-radius:99px;font-weight:800;font-size:14px}
+.seg2 button.on{background:var(--pill);color:#fff}
+.msg{font-size:14px;margin:8px 2px 0;color:var(--deep)}.msg.err{color:var(--no)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:14px;background:#fff;margin-bottom:6px}
+.li b{font-size:15px;display:block}.li small{color:var(--mute);font-size:13px}
+.acts .on{background:var(--deep);color:#fff}
+#acctbtn.in{background:var(--deep);color:#fff}
 #consent{position:absolute;inset:0;z-index:30;background:rgba(20,26,18,.35);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px)}
 #consent.on{display:flex}
 #consent .card{width:100%;max-width:440px;border-radius:30px;padding:20px 18px 16px}
@@ -154,6 +168,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--deep);margin:0}
 <span id="acc" class="glass"></span>
 <button id="here">Rechercher dans cette zone</button>
 <div id="side">
+  <button class="round glass" id="acctbtn" aria-label="Mon compte"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></button>
   <button class="round glass" id="locate" aria-label="Me localiser"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></button>
   <button class="round glass" id="b3d" aria-label="Relief 3D"><b style="font-size:14px">3D</b></button>
   <button class="round glass" id="blayer" aria-label="Photo aérienne"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -193,10 +208,33 @@ input[type=range]{width:100%;height:36px;accent-color:var(--deep);margin:0}
   <div class="box" style="margin-top:10px"><div class="lbl">Profil altimétrique <span class="sub" id="d-alt"></span></div><svg id="prof" aria-label="Profil altimétrique"></svg></div>
   <div class="box dogbox" id="d-dog"></div>
   <div class="box"><dl class="kv" id="d-kv"></dl></div>
-  <div class="acts"><a id="d-go" class="pri" target="_blank" rel="noopener">Aller au départ</a><button id="d-gpx">Trace GPX</button></div>
+  <div class="acts"><button id="d-fav">♡ Favori</button><button id="d-done">✓ Je l'ai faite</button><a id="d-go" class="pri" target="_blank" rel="noopener">Aller au départ</a><button id="d-gpx">Trace GPX</button></div>
   <p class="note">Données © contributeurs OpenStreetMap (ODbL) · altitudes et fonds © IGN. Vérifiez toujours le balisage et la réglementation sur place.</p>
 </section>
 <div class="toast" id="toast" role="status"></div>
+<section id="account" class="glass" aria-label="Mon compte">
+  <div class="fh"><h2 id="a-title">Mon compte</h2><button class="round glass" id="aclose" aria-label="Fermer" style="width:44px;height:44px"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div id="a-out">
+    <p class="sub" id="a-why" style="font-size:14px;margin-bottom:10px">Un compte garde vos favoris, vos randos faites et vos réglages sur tous vos appareils. Vous pouvez chercher des randos sans compte.</p>
+    <div class="seg2"><button id="t-in" class="on">Se connecter</button><button id="t-up">Créer un compte</button></div>
+    <form id="a-form">
+      <div class="field"><label for="a-email">E-mail</label><input id="a-email" type="email" autocomplete="email" required></div>
+      <div class="field" id="f-pass"><label for="a-pass">Mot de passe</label><input id="a-pass" type="password" autocomplete="current-password" minlength="6" required></div>
+      <button class="big" id="a-go" type="submit">Se connecter</button>
+      <button class="ghost" id="a-forgot" type="button" style="width:100%">Mot de passe oublié ?</button>
+      <p class="msg" id="a-msg"></p>
+    </form>
+  </div>
+  <div id="a-reset" hidden>
+    <form id="r-form"><div class="field"><label for="r-pass">Nouveau mot de passe</label><input id="r-pass" type="password" autocomplete="new-password" minlength="6" required></div><button class="big" type="submit">Enregistrer</button><p class="msg" id="r-msg"></p></form>
+  </div>
+  <div id="a-in" hidden>
+    <p class="sub" style="font-size:14px;margin-bottom:10px">Connecté avec <b id="a-who"></b></p>
+    <div class="box"><div class="lbl">Mes favoris <span class="sub" id="n-fav"></span></div><div id="l-fav"></div></div>
+    <div class="box"><div class="lbl">Mes randos faites <span class="sub" id="n-done"></span></div><div id="l-done"></div></div>
+    <button class="ghost" id="a-out-btn" style="width:100%">Se déconnecter</button>
+  </div>
+</section>
 <div id="consent" role="dialog" aria-modal="true" aria-labelledby="g-title">
   <div class="card glass">
     <div class="gi"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></div>
@@ -212,6 +250,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--deep);margin:0}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
 /* ---------- utilitaires ---------- */
@@ -306,9 +345,9 @@ function askGeo(){
   $("#consent").classList.add("on");$("#g-yes").focus();
 }
 $("#g-yes").onclick=()=>{$("#consent").classList.remove("on");startGeo()};
-$("#g-always").onclick=()=>{store.set(GEO_AUTO,true);$("#consent").classList.remove("on");startGeo();toast("C'est noté : Balises ne vous posera plus la question")};
+$("#g-always").onclick=()=>{store.set(GEO_AUTO,true);savePrefs();$("#consent").classList.remove("on");startGeo();toast("C'est noté : Balises ne vous posera plus la question")};
 $("#g-no").onclick=()=>{$("#consent").classList.remove("on");geoOff();toast("Cherchez une ville ou une région dans la barre du haut")};
-$("#g-reset").onclick=()=>{store.set(GEO_AUTO,false);$("#g-reset").hidden=true;toast("Balises vous demandera à chaque recherche")};
+$("#g-reset").onclick=()=>{store.set(GEO_AUTO,false);savePrefs();$("#g-reset").hidden=true;toast("Balises vous demandera à chaque recherche")};
 function geoOff(){
   $("#acc").style.display="block";$("#acc").classList.add("off");$("#acc").textContent="Localisation coupée · me localiser";
 }
@@ -540,7 +579,7 @@ function quick(){
   const q=[["tous","Toutes"],["pied",MODE.pied],["velo","Vélo"],["cheval","Cheval"]];
   $("#quick").innerHTML=q.map(([k,l])=>`<button class="chip glass ${F.mode===k?"on":""}" data-k="${k}">${IC[k]||""}${l}</button>`).join("")+`<button class="chip glass ${F.dog?"on":""}" data-k="dog"><svg viewBox="0 0 24 24" fill="currentColor">${IC.paw.slice(IC.paw.indexOf(">")+1,-6)}</svg>Avec chien</button><button class="chip glass ${F.loop?"on":""}" data-k="loop">Boucles</button>`;
 }
-$("#quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;if(k==="dog")F.dog=!F.dog;else if(k==="loop")F.loop=!F.loop;else F.mode=k;store.set("balises.f",F);render()});
+$("#quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;if(k==="dog")F.dog=!F.dog;else if(k==="loop")F.loop=!F.loop;else F.mode=k;store.set("balises.f",F);savePrefs();render()});
 function fpanel(){
   $("#f-mode").innerHTML=[["tous","Tout"],["pied","À pied"],["velo","Vélo"],["vtt","VTT"],["cheval","Cheval"]].map(([k,l])=>`<button data-k="${k}" class="${F.mode===k?"on":""}">${IC[k]||""}${l}</button>`).join("");
   $("#f-dp").innerHTML=[["any","Peu importe"],["peu","Peu"],["moyen","Moyen"],["fort","Beaucoup"]].map(([k,l])=>`<button data-k="${k}" class="${F.dp===k?"on":""}">${l}</button>`).join("");
@@ -548,7 +587,7 @@ function fpanel(){
   $("#f-min").value=F.min;$("#f-max").value=F.max;$("#f-dog").checked=F.dog;$("#f-loop").checked=F.loop;
   $("#o-dist").textContent=F.max>60?(F.min?"plus de "+F.min+" km":"toutes"):F.min+" à "+F.max+" km";
   const n=[...ROUTES.values()].filter(pass).length;$("#fgo").textContent=loadedBox?"Voir "+n+(n>1?" randos":" rando"):"Appliquer";
-  store.set("balises.f",F);
+  store.set("balises.f",F);savePrefs();
 }
 $("#fbtn").onclick=()=>{$("#g-reset").hidden=!store.get(GEO_AUTO,false);fpanel();$("#filters").classList.add("on");$("#sheet").classList.add("hide")};
 $("#fgo").onclick=()=>{$("#filters").classList.remove("on");$("#sheet").classList.remove("hide");render()};
@@ -605,6 +644,7 @@ function fillDetail(r){
   const s=r.start,ios=/iPhone|iPad|Mac/.test(navigator.userAgent);
   $("#d-go").href=ios?`https://maps.apple.com/?daddr=${s[1]},${s[0]}`:`https://www.google.com/maps/dir/?api=1&destination=${s[1]},${s[0]}`;
   if(r.ele)drawProf(r);else{$("#prof").innerHTML="";$("#d-alt").textContent="calcul…"}
+  markActs();
 }
 const COL={red:"rouge",white:"blanc",yellow:"jaune",blue:"bleu",green:"vert",orange:"orange",black:"noir",purple:"violet",brown:"marron"};
 function balisage(s){const p=s.split(":");const parts=[p[2],p[1]].filter(Boolean).map(x=>{const[c]=x.split("_");return COL[c]||null}).filter(Boolean);return parts.length?[...new Set(parts)].join(" et "):s}
@@ -626,6 +666,77 @@ $("#d-gpx").onclick=()=>{
 $("#locate").onclick=()=>{closeDetail(true);askGeo()};
 $("#b3d").onclick=()=>{threeD=!threeD;$("#b3d").classList.toggle("on",threeD);if(threeD){map.setTerrain({source:"dem",exaggeration:1.5});map.easeTo({pitch:55})}else if(!cur){map.setTerrain(null);map.easeTo({pitch:0,bearing:0})}};
 $("#blayer").onclick=()=>{photo=!photo;$("#blayer").classList.toggle("on",photo);map.setLayoutProperty("plan","visibility",photo?"none":"visible");map.setLayoutProperty("photo","visibility",photo?"visible":"none")};
+
+/* ---------- comptes (Supabase) ---------- */
+const SB_URL="https://jlqadcrghgmukxqjcloq.supabase.co",SB_KEY="sb_publishable_MGESgBRf45g78mp-Jx9Chg_jCIyxuU7";
+let sb=null,user=null,favs=new Map(),dones=[],prefsLoaded=false;
+try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+let mode="in";
+function acctOpen(why){$("#a-why").textContent=why||"Un compte garde vos favoris, vos randos faites et vos réglages sur tous vos appareils. Vous pouvez chercher des randos sans compte.";$("#account").classList.add("on");$("#sheet").classList.add("hide");$("#filters").classList.remove("on");acctView()}
+function acctClose(){$("#account").classList.remove("on");if(!cur)$("#sheet").classList.remove("hide")}
+function acctView(){$("#a-out").hidden=!!user||!$("#a-reset").hidden;$("#a-in").hidden=!user;if(user){$("#a-who").textContent=user.email;lists()}}
+$("#acctbtn").onclick=()=>acctOpen();
+$("#aclose").onclick=acctClose;
+function setMode(m){mode=m;$("#t-in").classList.toggle("on",m==="in");$("#t-up").classList.toggle("on",m==="up");$("#a-go").textContent=m==="in"?"Se connecter":"Créer mon compte";$("#a-pass").autocomplete=m==="in"?"current-password":"new-password";$("#a-forgot").hidden=m!=="in";$("#a-msg").textContent=""}
+$("#t-in").onclick=()=>setMode("in");$("#t-up").onclick=()=>setMode("up");
+const say=(t,err,id="#a-msg")=>{const e=$(id);e.textContent=t;e.classList.toggle("err",!!err)};
+const FR={"Invalid login credentials":"E-mail ou mot de passe incorrect.","Email not confirmed":"Confirmez d'abord votre adresse avec le lien reçu par e-mail.","User already registered":"Un compte existe déjà avec cet e-mail. Connectez-vous."};
+$("#a-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!sb){say("Service de comptes indisponible.",1);return}
+  const email=$("#a-email").value.trim(),password=$("#a-pass").value;say(mode==="in"?"Connexion…":"Création du compte…");
+  const r=mode==="in"?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+  if(r.error){say(FR[r.error.message]||r.error.message,1);return}
+  if(mode==="up"&&!r.data.session){say("Compte créé ! Ouvrez l'e-mail de confirmation que vous venez de recevoir, puis revenez vous connecter.");setMode("in");return}
+  say("");
+});
+$("#a-forgot").onclick=async()=>{const email=$("#a-email").value.trim();if(!email){say("Tapez d'abord votre e-mail ci-dessus.",1);return}
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});say(r.error?r.error.message:"E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.",!!r.error)};
+$("#r-form").addEventListener("submit",async e=>{e.preventDefault();const r=await sb.auth.updateUser({password:$("#r-pass").value});
+  if(r.error){say(r.error.message,1,"#r-msg");return}$("#a-reset").hidden=true;say("Mot de passe enregistré.",0,"#r-msg");acctView();toast("Nouveau mot de passe enregistré")});
+$("#a-out-btn").onclick=async()=>{await sb.auth.signOut();toast("Vous êtes déconnecté")};
+if(sb)sb.auth.onAuthStateChange((ev,session)=>{
+  const was=user;user=session?session.user:null;$("#acctbtn").classList.toggle("in",!!user);
+  if(ev==="PASSWORD_RECOVERY"){$("#a-reset").hidden=false;acctOpen("Choisissez votre nouveau mot de passe.")}
+  if(user&&!was){loadUserData()}
+  if(!user){favs=new Map();dones=[];prefsLoaded=false;markActs()}
+  if($("#account").classList.contains("on"))acctView();
+});
+async function loadUserData(){
+  const [f,d,p]=await Promise.all([sb.from("favorites").select("*").order("created_at",{ascending:false}),sb.from("done").select("*").order("done_on",{ascending:false}),sb.from("prefs").select("*").maybeSingle()]);
+  favs=new Map((f.data||[]).map(x=>[Number(x.route_id),x]));dones=d.data||[];
+  if(p.data){if(p.data.filters)Object.assign(F,DEF,p.data.filters);store.set("balises.f",F);store.set(GEO_AUTO,!!p.data.geo_auto);render()}
+  prefsLoaded=true;
+  if(f.error)toast("Les tables du compte ne sont pas encore créées dans Supabase");
+  markActs();if($("#account").classList.contains("on"))lists();
+}
+const savePrefs=debounce(()=>{if(!user||!prefsLoaded)return;sb.from("prefs").upsert({user_id:user.id,filters:F,geo_auto:store.get(GEO_AUTO,false),updated_at:new Date().toISOString()})},800);
+function lists(){
+  const fl=[...favs.values()];$("#n-fav").textContent=fl.length||"";
+  $("#l-fav").innerHTML=fl.length?fl.map(x=>`<button class="li" data-id="${esc(x.route_id)}"><span><b>${esc(x.name)}</b><small>${esc(MODE[x.mode]||"")} · ${x.km?nf(x.km)+" km":""}</small></span><span>›</span></button>`).join(""):`<p class="sub">Touchez « ♡ Favori » sur une rando pour la garder ici.</p>`;
+  $("#n-done").textContent=dones.length||"";
+  $("#l-done").innerHTML=dones.length?dones.map(x=>`<button class="li" data-id="${esc(x.route_id)}"><span><b>${esc(x.name)}</b><small>Faite le ${new Date(x.done_on+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}</small></span><span>›</span></button>`).join(""):`<p class="sub">Touchez « ✓ Je l'ai faite » après une sortie.</p>`;
+}
+$("#a-in").addEventListener("click",e=>{const b=e.target.closest(".li");if(b){acctClose();openById(+b.dataset.id)}});
+async function openById(id){
+  if(ROUTES.has(id)){openRoute(id);return}
+  try{
+    if(await tilesReady()){const j=await (await fetch(`${DATA}/r/${id}.json`)).json();fromTile(Object.assign({},j,{w:j.w}));const r=ROUTES.get(id);const ways=j.w.map(w=>dec(w[1]));Object.assign(r,{ways,line:chain(ways),tags:j.t||r.tags,full:true,partial:false});r.start=r.line[0]}
+    else{const j=await overpass(`[out:json][timeout:60];rel(${id});out geom;`);const r=parseRel(j.elements[0],true);r.full=true;ROUTES.set(id,r)}
+    openRoute(id);
+  }catch(e){toast("Impossible d'ouvrir cette rando pour l'instant")}
+}
+function markActs(){const r=cur;if(!r)return;const f=favs.has(r.id),d=dones.find(x=>Number(x.route_id)===r.id);
+  $("#d-fav").textContent=f?"♥ En favori":"♡ Favori";$("#d-fav").classList.toggle("on",f);
+  $("#d-done").textContent=d?"✓ Faite":"✓ Je l'ai faite";$("#d-done").classList.toggle("on",!!d)}
+$("#d-fav").onclick=async()=>{if(!cur)return;if(!user){acctOpen("Créez un compte gratuit pour garder vos randos favorites.");return}
+  const r=cur;if(favs.has(r.id)){favs.delete(r.id);markActs();await sb.from("favorites").delete().eq("route_id",r.id);toast("Retirée de vos favoris")}
+  else{const row={user_id:user.id,route_id:r.id,name:r.name,mode:r.mode,km:r.km,start_lon:r.start[0],start_lat:r.start[1]};favs.set(r.id,row);markActs();const x=await sb.from("favorites").upsert(row);toast(x.error?"Enregistrement impossible":"Ajoutée à vos favoris")}};
+$("#d-done").onclick=async()=>{if(!cur)return;if(!user){acctOpen("Créez un compte gratuit pour noter les randos que vous avez faites.");return}
+  const r=cur,d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const old=dones.find(x=>Number(x.route_id)===r.id);
+  if(old){dones=dones.filter(x=>x!==old);markActs();await sb.from("done").delete().eq("id",old.id);toast("Retirée de vos randos faites");return}
+  const x=await sb.from("done").insert({user_id:user.id,route_id:r.id,name:r.name,done_on:day}).select().single();
+  if(x.error){toast("Enregistrement impossible");return}dones.unshift(x.data);markActs();toast("Bravo ! Rando ajoutée à vos randos faites")};
 
 map.on("load",()=>{quick();onMove(true)});
 quick();askGeo();
