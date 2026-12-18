@@ -368,10 +368,38 @@ function parseRel(el,full){
     start:line[0],env:new Set(),inPark:false,inReserve:false,ele:eleCache[el.id]||null};
 }
 const MODES_RE="^(hiking|foot|walking|bicycle|mtb|horse)$";
+/* base de randos Balises (construite chaque semaine, servie par GitHub Pages) */
+const DATA="https://nanou3005.github.io/Balises/data";
+const ENVB={foret:1,lac:2,riviere:4,montagne:8,mer:16,village:32};
+let useTiles=null;const cells=new Map();
+const dec=a=>{const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/1e5,y/1e5])}return o};
+async function tilesReady(){if(useTiles!==null)return useTiles;try{const r=await fetch(DATA+"/meta.json",{cache:"no-cache"});useTiles=r.ok}catch(e){useTiles=false}return useTiles}
+function fromTile(m){
+  let r=ROUTES.get(m.i);
+  if(!r){const tags={};if(m.ref)tags.ref=m.ref;if(m.net)tags.network=m.net;
+    r={id:m.i,tags,mode:m.m,name:m.n||m.ref||"Itinéraire sans nom",wmap:new Map(),ways:[],line:[],km:m.k,kmVisible:m.k,loop:!!m.l,dogFixed:m.d,
+      start:m.s,bbox:m.b,env:new Set(Object.keys(ENVB).filter(k=>m.e&ENVB[k])),envDone:true,inPark:m.d==="parc",inReserve:m.d==="reserve",ele:eleCache[m.i]?Object.assign({},eleCache[m.i]):null,tile:true};
+    if(r.ele&&!r.ele.z)r.ele=null;ROUTES.set(r.id,r)}
+  if(r.full)return;
+  let add=false;for(const[wid,c]of m.w)if(!r.wmap.has(wid)){r.wmap.set(wid,dec(c));add=true}
+  if(add){r.ways=[...r.wmap.values()];r.line=chain(r.ways);r.start=r.line.length?r.line[0]:r.start;r.partial=true}
+}
+async function loadTiles(box,sig){
+  const C=.25,x0=Math.floor((box[0]+180)/C),x1=Math.floor((box[2]+180)/C),y0=Math.floor((box[1]+90)/C),y1=Math.floor((box[3]+90)/C);
+  const jobs=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+"_"+y;if(cells.has(k))continue;
+    jobs.push(fetch(`${DATA}/c/${k}.json`,{signal:sig}).then(r=>r.status===404?[]:r.ok?r.json():Promise.reject(new Error("HTTP "+r.status))).then(d=>{cells.set(k,true);d.forEach(fromTile)}))}
+  await Promise.all(jobs);
+  for(const r of ROUTES.values())if(r.tile&&!r.full){const b=r.bbox;r.partial=!(b[0]>=x0*C-180&&b[2]<=(x1+1)*C-180&&b[1]>=y0*C-90&&b[3]<=(y1+1)*C-90)}
+}
 async function load(box){
   if(abort)abort.abort();abort=new AbortController();const sig=abort.signal;
   const bb=`${box[1]},${box[0]},${box[3]},${box[2]}`;
   setStatus("Recherche des randos dans la zone…",true);
+  if(await tilesReady()){
+    try{await loadTiles(box,sig);loadedBox=box;$("#here").style.display="none";render();setStatus("");return}
+    catch(e){if(e.name==="AbortError")return}
+  }
   try{
     const j=await overpass(`[out:json][timeout:50];rel["type"="route"]["route"~"${MODES_RE}"](${bb});out geom(${bb});`,sig);
     for(const el of j.elements||[]){const old=ROUTES.get(el.id);if(old&&old.full)continue;const r=parseRel(el,false);if(r){if(old){r.env=old.env;r.inPark=old.inPark;r.inReserve=old.inReserve;r.envDone=old.envDone}ROUTES.set(r.id,r)}}
@@ -406,11 +434,11 @@ async function loadContext(bb,sig){
     render();
   }catch(e){}
 }
-function dogOf(r){if(r.dogTag)return r.dogTag;if(r.inPark)return"parc";if(r.inReserve)return"reserve";return"inconnu"}
+function dogOf(r){if(r.dogFixed)return r.dogFixed;if(r.dogTag)return r.dogTag;if(r.inPark)return"parc";if(r.inReserve)return"reserve";return"inconnu"}
 
 /* ---------- dénivelé en tâche de fond ---------- */
 let eleBusy=0;const eleQ=[];
-function queueEle(list){for(const r of list){if(!r.ele&&!r.eleFail&&!r.eleQueued&&r.line.length>1){r.eleQueued=true;eleQ.push(r)}}pump()}
+function queueEle(list){for(const r of list){if(r.partial)continue;if(!r.ele&&!r.eleFail&&!r.eleQueued&&r.line.length>1){r.eleQueued=true;eleQ.push(r)}}pump()}
 function pump(){while(eleBusy<2&&eleQ.length){const r=eleQ.shift();eleBusy++;
   elevation(r.line).then(e=>{r.ele=e;if(!r.partial){eleCache[r.id]={dp:e.dp,dm:e.dm,max:e.max,min:e.min};store.set("balises.ele",eleCache)}}).catch(()=>{r.eleFail=true}).finally(()=>{eleBusy--;renderSoon();pump()})}}
 const renderSoon=debounce(()=>{if(!cur)render()},400);
@@ -540,8 +568,10 @@ async function openRoute(id){
   pins.forEach(p=>p.remove());pins=[];
   fillDetail(r);$("#detail").classList.add("on");
   focusRoute(r);
-  if(r.partial&&!r.full){try{const j=await overpass(`[out:json][timeout:60];rel(${id});out geom;`);const f=parseRel(j.elements[0],true);if(f){Object.assign(f,{env:r.env,inPark:r.inPark,inReserve:r.inReserve,envDone:r.envDone,full:true,ele:null});ROUTES.set(id,f);r=f;if(cur&&cur.id===id){cur=r;fillDetail(r);focusRoute(r)}}}catch(e){}}
-  if(!r.ele||r.partial){try{r.ele=await elevation(r.line);if(cur&&cur.id===id)fillDetail(r)}catch(e){if(cur&&cur.id===id){$("#d-alt").textContent="altitudes indisponibles"}}}
+  if(r.tile&&!r.full){try{const j=await (await fetch(`${DATA}/r/${id}.json`)).json();const ways=j.w.map(w=>dec(w[1]));
+    Object.assign(r,{ways,line:chain(ways),tags:j.t||r.tags,full:true,partial:false});r.start=r.line[0];if(r.ele&&!r.ele.z)r.ele=null;if(cur&&cur.id===id){fillDetail(r);focusRoute(r)}}catch(e){}}
+  else if(r.partial&&!r.full){try{const j=await overpass(`[out:json][timeout:60];rel(${id});out geom;`);const f=parseRel(j.elements[0],true);if(f){Object.assign(f,{env:r.env,inPark:r.inPark,inReserve:r.inReserve,envDone:r.envDone,full:true,ele:null});ROUTES.set(id,f);r=f;if(cur&&cur.id===id){cur=r;fillDetail(r);focusRoute(r)}}}catch(e){}}
+  if(!r.ele||!r.ele.z||r.partial){try{r.ele=await elevation(r.line);if(cur&&cur.id===id)fillDetail(r)}catch(e){if(cur&&cur.id===id){$("#d-alt").textContent="altitudes indisponibles"}}}
   else drawProf(r);
 }
 function focusRoute(r){
